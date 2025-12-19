@@ -1,0 +1,205 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Butterfly 🦋</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0; padding: 0;
+            background: #000; /* Desktop background black */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden; color: white;
+        }
+
+        /* Container jo Desktop par center rahega aur Mobile par full */
+        .story-wrapper {
+            width: 100%;
+            max-width: 420px; /* Desktop width limit */
+            height: 100vh;
+            position: relative;
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Desktop specific styling */
+        @media (min-width: 480px) {
+            .story-wrapper {
+                height: 92vh; /* Desktop par thori jagah chor di */
+                border-radius: 15px;
+                border: 1px solid #333;
+            }
+        }
+
+        /* Profile Section */
+        .profile-header {
+            position: absolute; top: 40px; left: 15px;
+            display: flex; align-items: center; gap: 10px; z-index: 50;
+        }
+        .profile-pic {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 2px solid white; background: #444; overflow: hidden;
+        }
+        .profile-pic img { width: 100%; height: 100%; object-fit: cover; }
+        .username { font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+
+        /* Progress Bars */
+        .progress-container {
+            position: absolute; top: 15px; left: 10px; right: 10px;
+            display: flex; gap: 5px; z-index: 50;
+        }
+        .bar { height: 2px; flex: 1; background: rgba(255,255,255,0.3); border-radius: 10px; overflow: hidden; }
+        .bar-fill { height: 100%; background: white; width: 0%; transition: width 4.5s linear; }
+
+        /* Story Content Area */
+        .story-content {
+            flex: 1; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 0 40px; text-align: center; 
+            transition: background 0.5s ease;
+        }
+        h2 { font-family: 'Poppins', sans-serif; font-size: 1.8rem; margin-bottom: 15px; }
+        p { font-size: 1.2rem; line-height: 1.5; font-weight: 500; margin: 0; }
+
+        /* Nav Zones (Left/Right Tap) */
+        .nav-zone { position: absolute; top: 0; height: 85%; width: 45%; z-index: 40; cursor: pointer; }
+
+        /* Footer */
+        .footer {
+            width: 100%;
+            padding: 20px 15px 30px 15px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            display: flex; align-items: center; gap: 12px; z-index: 50;
+        }
+        .comment-input {
+            flex: 1; background: transparent; border: 1px solid rgba(255,255,255,0.6);
+            border-radius: 30px; padding: 10px 18px; color: white; outline: none; font-size: 14px;
+        }
+        
+        .like-icon {
+            width: 30px; height: 30px; cursor: pointer; transition: 0.2s;
+            fill: white; stroke: white; stroke-width: 2;
+        }
+        .like-icon.active { fill: #ff4d6d; stroke: #ff4d6d; transform: scale(1.3); }
+
+        #toast {
+            position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: #fff; color: #000; padding: 10px 25px;
+            border-radius: 30px; font-size: 13px; font-weight: 600; display: none; z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.chosic.com/wp-content/uploads/2021/04/And-So-It-Begins-Inspired-By-Crush.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="story-wrapper" onclick="handleFirstClick()">
+        <div class="profile-header">
+            <div class="profile-pic">
+                <img src="hassan.jpg" alt="H">
+            </div>
+            <span class="username">Oye_Hassan ♥</span>
+        </div>
+
+        <div class="progress-container" id="progressBars"></div>
+        
+        <div class="nav-zone" style="left:0" onclick="prevStory()"></div>
+        <div class="nav-zone" style="right:0" onclick="nextStory()"></div>
+
+        <div class="story-content" id="storyDisplay"></div>
+        <div id="toast">Message sent! 💌</div>
+
+        <div class="footer">
+            <input type="text" id="replyBox" class="comment-input" placeholder="Send message..." onkeypress="sendReply(event)">
+            <svg class="like-icon" id="heartIcon" viewBox="0 0 24 24" onclick="simpleCelebration()">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        const stories = [
+            { title: "Good morning ☀️", text: "Madam G <br> Hope your day starts with a smile 🤍", grad: "linear-gradient(180deg, #32cd32, #90ee90)" },
+            { title: "I Miss You 🤍", text: "Butterfly 🦋 <br> Just wanted to say you’ve been on my mind Always. 💫", grad: "linear-gradient(180deg, #00bfff, #87cefa)" },
+            { title: "I Love You 🤍", text: "Moti 🤍 <br> You mean more to me than words can say. 💫", grad: "linear-gradient(180deg, #ff1493, #ff69b4)" },
+            { title: "Waiting for You 🤍", text: "Churail 🤍 <br> Counting every moment until we Meet again 🌱", grad: "linear-gradient(180deg, #dc143c, #ff4500)" },
+            { title: "Be Happy 😊", text: "Mohtarma <br> Your boy is loyal and waiting for you 🦋", grad: "linear-gradient(180deg, #5d4037, #8d6e63)" }
+        ];
+
+        let currentIdx = 0;
+        let autoPlay;
+        let musicStarted = false;
+        const display = document.getElementById('storyDisplay');
+        const progressContainer = document.getElementById('progressBars');
+
+        stories.forEach((_, i) => {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.innerHTML = `<div class="bar-fill" id="fill-${i}"></div>`;
+            progressContainer.appendChild(bar);
+        });
+
+        function handleFirstClick() {
+            if (!musicStarted) {
+                document.getElementById('bgMusic').play().catch(() => {});
+                musicStarted = true;
+            }
+        }
+
+        function updateStory() {
+            clearTimeout(autoPlay);
+            const s = stories[currentIdx];
+            display.style.background = s.grad;
+            display.innerHTML = `<h2>${s.title}</h2><p>${s.text}</p>`;
+
+            stories.forEach((_, i) => {
+                const fill = document.getElementById(`fill-${i}`);
+                fill.style.transition = 'none';
+                if (i < currentIdx) fill.style.width = "100%";
+                else if (i === currentIdx) {
+                    fill.style.width = "0%";
+                    setTimeout(() => { fill.style.transition = 'width 4.5s linear'; fill.style.width = "100%"; }, 50);
+                } else fill.style.width = "0%";
+            });
+
+            autoPlay = setTimeout(nextStory, 4500);
+        }
+
+        function nextStory() { if (currentIdx < stories.length - 1) { currentIdx++; updateStory(); } }
+        function prevStory() { if (currentIdx > 0) { currentIdx--; updateStory(); } }
+
+        function simpleCelebration() {
+            const heart = document.getElementById('heartIcon');
+            heart.classList.add('active');
+            confetti({
+                particleCount: 70,
+                spread: 50,
+                origin: { y: 0.7 },
+                colors: ['#ff4d6d', '#ffffff'],
+                ticks: 150
+            });
+            setTimeout(() => { heart.classList.remove('active'); }, 1000);
+        }
+
+        function sendReply(e) {
+            if (e.key === "Enter" && e.target.value.trim() !== "") {
+                const toast = document.getElementById('toast');
+                toast.style.display = "block";
+                e.target.value = "";
+                setTimeout(() => { toast.style.display = "none"; }, 2000);
+            }
+        }
+
+        updateStory();
+    </script>
+</body>
+</html>
